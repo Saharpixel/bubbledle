@@ -144,7 +144,7 @@ function App() {
             setColorAmount(1);
             confetti({
                 particleCount: 70,
-                angle: 60,
+                angle: 61,
                 spread: 70,
                 origin: { x: 0, y: 0.65 },
                 
