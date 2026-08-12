@@ -147,6 +147,7 @@ function App() {
                 angle: 60,
                 spread: 70,
                 origin: { x: 0, y: 0.65 },
+                
             });
 
             confetti({
