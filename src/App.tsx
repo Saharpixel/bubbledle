@@ -144,7 +144,7 @@ function App() {
             setColorAmount(1);
             confetti({
                 particleCount: 70,
-                angle: 61,
+                angle: 60,
                 spread: 70,
                 origin: { x: 0, y: 0.65 },
                 
@@ -336,3 +336,4 @@ function App() {
 }
 
 export default App;// trigger deploy
+// trigger deploy
