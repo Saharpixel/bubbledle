@@ -227,8 +227,9 @@ function App() {
                 <div className="image-frame">
                     <img
                         className={`skin-image ${won ? "skin-image-won" : ""}`}
-                        src={answer?.image ?? "/skins/Smash-Cosmic.png"}
+                        src={answer?.image}
                         alt="Mystery Bubble Busters skin"
+                        draggable={false}
                         style={{
                             transform: `scale(${zoom})`,
                             transformOrigin: `${imagePosition.x}% ${imagePosition.y}%`,
