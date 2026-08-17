@@ -226,7 +226,7 @@ function App() {
 
                 <div className="image-frame">
                     <img
-                        className="skin-image"
+                        className={`skin-image ${won ? "skin-image-won" : ""}`}
                         src={answer?.image ?? "/skins/Smash-Cosmic.png"}
                         alt="Mystery Bubble Busters skin"
                         style={{

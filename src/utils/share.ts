@@ -12,8 +12,7 @@ export function buildShareText(
     answer: Skin,
     won: boolean,
 ) {
-    const rows = guesses.map((guess) => {
-
+        const rows = [...guesses].reverse().map((guess) => {
         const cells = [];
 
         cells.push(
