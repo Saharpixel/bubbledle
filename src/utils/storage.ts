@@ -7,11 +7,36 @@ export interface SavedGame {
     guessIds: string[];
     won: boolean;
 }
+export interface DailyResult {
+    date: string;
+    playerId: string;
+    playerName: string;
+    score: number;
+    tries: number;
+    solveTimeMs: number;
+}
 
-export function getTodayKey() {
-    const now = new Date();
+export function getTodayKey(): string {
+    return new Date().toISOString().slice(0, 10);
+}
 
-    return `${now.getUTCFullYear()}-${now.getUTCMonth() + 1}-${now.getUTCDate()}`;
+export function getSolveStartTime(): number {
+    const key = `busterdle-solve-start-${getTodayKey()}`;
+    const saved = localStorage.getItem(key);
+
+    if (saved) {
+        return Number(saved);
+    }
+
+    const startTime = Date.now();
+    localStorage.setItem(key, String(startTime));
+
+    return startTime;
+}
+
+export function clearSolveStartTime() {
+    const key = `busterdle-solve-start-${getTodayKey()}`;
+    localStorage.removeItem(key);
 }
 
 export function saveGame(guesses: Skin[], won: boolean) {
@@ -38,4 +63,24 @@ export function loadSavedGame(): SavedGame | null {
     }
 
     return data;
+}
+function getDailyResultKey(): string {
+    return `busterdle-result-${getTodayKey()}`;
+}
+
+export function saveDailyResult(result: DailyResult) {
+    localStorage.setItem(
+        getDailyResultKey(),
+        JSON.stringify(result)
+    );
+}
+
+export function loadDailyResult(): DailyResult | null {
+    const raw = localStorage.getItem(getDailyResultKey());
+
+    if (!raw) {
+        return null;
+    }
+
+    return JSON.parse(raw) as DailyResult;
 }

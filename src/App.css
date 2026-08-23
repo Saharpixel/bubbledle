@@ -575,3 +575,240 @@ input {
     background: rgba(8, 20, 73, 0.95);
     transform: scale(1.05);
 }
+.leaderboard {
+    margin-top: 16px;
+    padding: 20px 14px;
+    border-radius: 16px;
+    background: rgba(8, 24, 84, 0.9);
+}
+
+.leaderboard h2 {
+    margin: 0 0 16px;
+    text-align: center;
+}
+
+.leaderboard-table {
+    width: 100%;
+}
+
+.leaderboard-row {
+    display: grid;
+    grid-template-columns: 36px minmax(90px, 1fr) 60px 50px 60px;
+    gap: 6px;
+    align-items: center;
+    padding: 10px 6px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+    font-size: 14px;
+}
+
+.leaderboard-header {
+    font-size: 12px;
+    opacity: 0.7;
+    font-weight: 700;
+}
+
+.leaderboard-row span:nth-child(n + 3) {
+    text-align: center;
+}
+
+.leaderboard-me {
+    background: rgba(255, 255, 255, 0.1);
+    border-radius: 8px;
+    font-weight: 700;
+}
+
+@media (max-width: 480px) {
+    .leaderboard-row {
+        grid-template-columns: 30px minmax(70px, 1fr) 48px 42px 50px;
+        gap: 3px;
+        padding: 9px 3px;
+        font-size: 12px;
+    }
+}
+.previous-result-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    padding: 20px;
+
+    /* 50% black overlay */
+    background: rgba(0, 0, 0, 0.5);
+}
+
+.previous-result-popup {
+    width: min(420px, 100%);
+    padding: 28px 24px;
+
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+
+    text-align: center;
+
+    background: #12266f;
+    border-radius: 18px;
+}
+.previous-result-stats {
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+}
+
+.previous-result-stats > div {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.previous-result-stats strong {
+    font-size: 28px;
+}
+
+.previous-result-stats span {
+    font-size: 14px;
+    opacity: 0.8;
+}
+.previous-result-popup h3 {
+    margin: 4px 0 4px;
+    font-size: 22px;
+}
+
+.previous-result-popup h3 {
+    margin: 0px 0 30px;
+    font-size: 28px;
+    color: #ffd43b;
+}
+
+.previous-result-date {
+    margin: 2px 0 10px;
+    font-size: 20px;
+    opacity: 0.85;
+}
+.previous-result-popup button {
+    margin-top: 12px;
+    padding: 8px 28px;
+
+    border: none;
+    border-radius: 12px;
+
+    background: #16a34a;
+    color: white;
+
+    font-weight: 700;
+    font-size: 20px;
+
+    cursor: pointer;
+}
+.previous-result-trophy {
+    font-size: 82px;
+    line-height: 1;
+}
+.player-name {
+    margin-top: 16px;
+    padding: 10px 14px;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+
+    font-size: 13px;
+    opacity: 0.8;
+}
+
+.player-name button {
+    padding: 5px 10px;
+    font-size: 12px;
+}
+.leaderboard-name {
+    margin-top: 14px;
+    padding: 14px 16px;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+
+    border-radius: 14px;
+    background: rgba(8, 20, 73, 0.75);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+
+    color: white;
+    text-align: center;
+}
+
+.player-name span {
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.player-name strong {
+    color: #ffd43b;
+}
+
+.player-name button,
+.leaderboard-name button {
+    padding: 8px 14px;
+
+    border: none;
+    border-radius: 10px;
+
+    background: #16a34a;
+    color: white;
+
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.leaderboard-name {
+    flex-direction: column;
+}
+
+.leaderboard-name p {
+    margin: 0;
+    font-size: 14px;
+    font-weight: 700;
+}
+
+.leaderboard-name input {
+    width: 100%;
+    max-width: 280px;
+
+    padding: 10px 12px;
+
+    border-radius: 10px;
+    border: 1px solid rgba(255, 255, 255, 0.15);
+
+    background: #040a2b;
+    color: white;
+
+    outline: none;
+}
+
+.leaderboard-name input:focus {
+    border-color: rgba(255, 255, 255, 0.35);
+}
+.image-frame-revealed {
+    background-image: url("/ui/skin_reveal_bg.png");
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+}
+.leaderboard-rules {
+    margin-top: 20px;
+}
+
+.leaderboard-rules h3 {
+    margin-bottom: 8px;
+}
+
+.leaderboard-rules p {
+    margin: 6px 0;
+}

@@ -5,13 +5,20 @@ import type { Skin } from "./types/Skins";
 import { loadSkins } from "./utils/loadSkins";
 import SearchBox from "./components/SearchBox";
 import GuessTable from "./components/GuessTable";
-import { loadSavedGame, saveGame } from "./utils/storage";
 import { buildShareText } from "./utils/share";
 import {getDailyAnswer, getPuzzleNumber, getDailyImagePosition,} from "./utils/daily";
 import {loadStats, saveStats, isYesterday,} from "./utils/stats";
 import Countdown from "./components/Countdown";
 import {playWinSound, playClueSequence, startMusic, setMuted, isMuted,} from "./utils/sounds";
 import confetti from "canvas-confetti";
+import {getPlayerId, getPlayerName, savePlayerName,} from "./utils/player";
+import {loadSavedGame, saveGame, getSolveStartTime, clearSolveStartTime,saveDailyResult, loadDailyResult,
+    getTodayKey,} from "./utils/storage";
+import Leaderboard from "./components/Leaderboard";
+import {submitLeaderboardResult, getPreviousResult, type PreviousResult,} from "./utils/leaderboard";
+import PlayerNameSection from "./components/PlayerNameSection";
+
+
 function App() {
     const START_ZOOM = 8;
     const MAX_REVEAL_GUESSES = 10;
@@ -29,6 +36,67 @@ function App() {
     const [colorAmount, setColorAmount] = useState(0);
     const [stats, setStats] = useState(loadStats());
     const [muted, setMutedState] = useState(isMuted());
+    const [playerName, setPlayerName] = useState(getPlayerName());
+    const [solveStartTime] = useState(getSolveStartTime);
+    const [solveTimeMs, setSolveTimeMs] = useState<number | null>(null);
+    const [score, setScore] = useState(100);
+    const playerId = getPlayerId();
+    const [previousResult, setPreviousResult] = useState<PreviousResult | null>(null);
+    const [showPreviousResult, setShowPreviousResult] = useState(false);
+    const isGuest = playerName.startsWith("Guest-");
+    const [leaderboardRefreshKey, setLeaderboardRefreshKey] = useState(0);
+
+
+    useEffect(() => {
+        const savedResult = loadDailyResult();
+
+        if (!savedResult) {
+            return;
+        }
+
+        setSolveTimeMs(savedResult.solveTimeMs);
+        setScore(savedResult.score);
+    }, []);
+    useEffect(() => {
+        async function loadPrevious() {
+            try {
+                const result = await getPreviousResult(playerId);
+          
+                if (!result) {
+                    return;
+                }
+
+                setPreviousResult(result);
+
+                const seenKey =
+                    `busterdle-seen-result-${result.puzzleDate}`;
+
+                const alreadySeen =
+                    localStorage.getItem(seenKey) === "true";
+
+                if (!alreadySeen) {
+                    setShowPreviousResult(true);
+                  
+                    if (result.rank <= 3) {
+                        window.setTimeout(() => {
+                            confetti({
+                                particleCount: 100,
+                                spread: 80,
+                                origin: { y: 0.6 },
+                            });
+                        }, 300);
+                    }
+                }
+            } catch (error) {
+                console.error(
+                    "Failed to load previous result:",
+                    error
+                );
+            }
+        }
+
+        void loadPrevious();
+    }, [playerId]);
 
     useEffect(() => {
         if (!hasRestored) {
@@ -75,21 +143,17 @@ function App() {
 
             setGuesses(restoredGuesses);
             setWon(savedGame.won);
+            const restoredAnswer = getDailyAnswer(skins);
+
+            if (restoredAnswer) {
+                setScore(
+                    calculateScore(restoredGuesses, restoredAnswer)
+                );
+            }
 
             if (savedGame.won) {
-                setZoom(
-                    Math.max(
-                        1,
-                        START_ZOOM - restoredGuesses.length * ZOOM_STEP
-                    )
-                );
-
-                setColorAmount(
-                    Math.min(
-                        1,
-                        restoredGuesses.length * COLOR_STEP
-                    )
-                );
+                setZoom(1);
+                setColorAmount(1);
             } else {
                 setZoom(
                     Math.max(1, 8 - restoredGuesses.length * 0.7)
@@ -117,7 +181,31 @@ function App() {
             return;
         }
         const isWinningGuess = selectedSkin.id === answer.id;
+        
+        if (!isWinningGuess) {
+            let penalty = 0;
 
+            if (selectedSkin.skin !== answer.skin) {
+                penalty += 2;
+            }
+
+            if (selectedSkin.buster !== answer.buster) {
+                penalty += 10;
+            }
+
+            if (selectedSkin.rarity !== answer.rarity) {
+                penalty += 5;
+            }
+
+            if (selectedSkin.energyCost !== answer.energyCost) {
+                penalty += 5;
+            }
+
+            setScore((currentScore) =>
+                Math.max(0, currentScore - penalty)
+            );
+        }
+        
         if (isWinningGuess) {
             playWinSound();
         } else {
@@ -137,8 +225,40 @@ function App() {
             selectedSkin,
             ...currentGuesses,
         ]);
+        const finalGuesses = [selectedSkin, ...guesses];
+        const finalScore = calculateScore(finalGuesses, answer);
+        if (isWinningGuess) {
+            const finalSolveTime = Date.now() - solveStartTime;
+            if (playerName) {
+                const result = {
+                    date: getTodayKey(),
+                    playerId,
+                    playerName,
+                    score: finalScore,
+                    tries: finalGuesses.length,
+                    solveTimeMs: finalSolveTime,
+                };
 
-        if (isWinningGuess) {            
+                saveDailyResult(result);
+
+                void submitLeaderboardResult({
+                    playerId,
+                    playerName,
+                    puzzleDate: getTodayKey(),
+                    score: finalScore,
+                    tries: finalGuesses.length,
+                    solveTimeMs: finalSolveTime,
+                }).catch((error) => {
+                    console.error(
+                        "Failed to submit leaderboard result:",
+                        error
+                    );
+                });
+            }
+            setSolveTimeMs(finalSolveTime);
+            clearSolveStartTime();
+            setScore(finalScore);
+            
             setWon(true);
             setZoom(1);
             setColorAmount(1);
@@ -211,8 +331,107 @@ function App() {
 
         alert("Results copied!");
     }
+  
+    function formatSolveTime(milliseconds: number) {
+        const totalSeconds = Math.floor(milliseconds / 1000);
+
+        const minutes = Math.floor(totalSeconds / 60);
+        const seconds = totalSeconds % 60;
+
+        return `${minutes}:${String(seconds).padStart(2, "0")}`;
+    }
+    function calculateScore(guessList: Skin[], answer: Skin): number {
+        let calculatedScore = 100;
+
+        for (const guess of guessList) {
+            if (guess.id === answer.id) {
+                continue;
+            }
+
+            if (guess.skin !== answer.skin) {
+                calculatedScore -= 2;
+            }
+
+            if (guess.buster !== answer.buster) {
+                calculatedScore -= 10;
+            }
+
+            if (guess.rarity !== answer.rarity) {
+                calculatedScore -= 5;
+            }
+
+            if (guess.energyCost !== answer.energyCost) {
+                calculatedScore -= 5;
+            }
+        }
+
+        return Math.max(0, calculatedScore);
+    }
     return (
         <main className="app">
+            {showPreviousResult && previousResult && (
+                <div className="previous-result-overlay">
+                    <div className="previous-result-popup">
+                        <div className="previous-result-trophy">
+                            {previousResult.rank === 1
+                                ? "🥇"
+                                : previousResult.rank === 2
+                                    ? "🥈"
+                                    : previousResult.rank === 3
+                                        ? "🥉"
+                                        : "🏆"}
+                        </div>
+
+                        <h2>Your Last Result</h2>
+                        
+                        <h3>
+                            You placed #{previousResult.rank}!
+                        </h3>
+
+                        <p className="previous-result-date">
+                            {new Date(
+                                `${previousResult.puzzleDate}T00:00:00`
+                            ).toLocaleDateString("en-US", {
+                                month: "short",
+                                day: "numeric",
+                                year: "numeric",
+                            })}
+                        </p>
+                        
+                        <div className="previous-result-stats">
+                            <div>
+                                <strong>{previousResult.score}</strong>
+                                <span>Score</span>
+                            </div>
+
+                            <div>
+                                <strong>{previousResult.tries}</strong>
+                                <span>Tries</span>
+                            </div>
+
+                            <div>
+                                <strong>
+                                    {formatSolveTime(previousResult.solveTimeMs)}
+                                </strong>
+                                <span>Time</span>
+                            </div>
+                        </div>
+
+                        <button
+                            type="button"
+                            onClick={() => {
+                                localStorage.setItem(
+                                    `busterdle-seen-result-${previousResult.puzzleDate}`,
+                                    "true"
+                                );
+                                setShowPreviousResult(false);
+                            }}
+                        >
+                            OK
+                        </button>
+                    </div>
+                </div>
+            )}
             <section className="game-card">
                 <header className="header">
                     <img
@@ -223,9 +442,42 @@ function App() {
 
                     <p>Guess today's Bubble Busters skin</p>
                 </header>
+                {isGuest && (
+                    <PlayerNameSection
+                        playerName={playerName}
+                        onChangeName={(newName) => {
+                            savePlayerName(newName);
+                            setPlayerName(newName);
 
-                <div className="image-frame">
-                    <img
+                            if (won && solveTimeMs !== null) {
+                                void submitLeaderboardResult({
+                                    playerId,
+                                    playerName: newName,
+                                    puzzleDate: getTodayKey(),
+                                    score,
+                                    tries: guesses.length,
+                                    solveTimeMs,
+                                })
+                                    .then(() => {
+                                        setLeaderboardRefreshKey(
+                                            (value) => value + 1
+                                        );
+                                    })
+                                    .catch((error) => {
+                                        console.error(
+                                            "Failed to update leaderboard name:",
+                                            error
+                                        );
+                                    });
+                            } else {
+                                setLeaderboardRefreshKey(
+                                    (value) => value + 1
+                                );
+                            }
+                        }}
+                    />
+                )}
+                <div className={`image-frame ${won ? "image-frame-revealed" : ""}`}>                    <img
                         className={`skin-image ${won ? "skin-image-won" : ""}`}
                         src={answer?.image}
                         alt="Mystery Bubble Busters skin"
@@ -261,6 +513,14 @@ function App() {
                         <p className="win-guesses">
                             Solved in {guesses.length} guesses
                         </p>
+                        {solveTimeMs !== null && (
+                            <p className="win-time">
+                                Time: {formatSolveTime(solveTimeMs)}
+                            </p>
+                        )}
+                        <p className="win-score">
+                            Score: {score}
+                        </p>
                         <div className="stats-grid">
                             <div>
                                 <strong>{stats.gamesPlayed}</strong>
@@ -285,6 +545,13 @@ function App() {
                         </button>
                     </div>
                 )}
+                {won && (
+                    <Leaderboard
+                        playerName={playerName}
+                        refreshKey={leaderboardRefreshKey}
+                    />
+                )}
+            
 
                 <div className="guess-area">
                     <SearchBox
@@ -330,11 +597,58 @@ function App() {
                         <span><strong>↓</strong> Lower</span>
                         <span><strong>✕</strong> Wrong</span>
                     </div>
+                    <div className="leaderboard-rules">
+                        <h3>🏆 Daily Leaderboard</h3>
+
+                        <p>
+                            Start with <strong>100 points</strong>. Wrong clues cost points:
+                            <br />
+                            <strong>Skin −2 · Buster −10 · Rarity −5 · Energy −5</strong>
+                        </p>
+
+                        <p>
+                            Highest score wins. Ties: fewer tries, then faster time.
+                        </p>
+                    </div>
                 </section>
+                {!isGuest && (
+                    <PlayerNameSection
+                        playerName={playerName}
+                        onChangeName={(newName) => {
+                            savePlayerName(newName);
+                            setPlayerName(newName);
+
+                            if (won && solveTimeMs !== null) {
+                                void submitLeaderboardResult({
+                                    playerId,
+                                    playerName: newName,
+                                    puzzleDate: getTodayKey(),
+                                    score,
+                                    tries: guesses.length,
+                                    solveTimeMs,
+                                })
+                                    .then(() => {
+                                        setLeaderboardRefreshKey(
+                                            (value) => value + 1
+                                        );
+                                    })
+                                    .catch((error) => {
+                                        console.error(
+                                            "Failed to update leaderboard name:",
+                                            error
+                                        );
+                                    });
+                            } else {
+                                setLeaderboardRefreshKey(
+                                    (value) => value + 1
+                                );
+                            }
+                        }}
+                    />
+                )}
             </section>
         </main>
     );
 }
 
-export default App;// trigger deploy
-// trigger deploy
+export default App;
