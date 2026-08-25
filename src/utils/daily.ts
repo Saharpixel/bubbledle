@@ -56,8 +56,8 @@ export function getPuzzleNumber(): number {
 }
 
 export function getDailyImagePosition(puzzleNumber: number) {
-    const x = 20 + ((puzzleNumber * 37) % 61);
-    const y = 20 + ((puzzleNumber * 53) % 61);
+    const x = 25 + ((puzzleNumber * 37) % 51);
+    const y = 25 + ((puzzleNumber * 53) % 51);
 
     return {
         x,
